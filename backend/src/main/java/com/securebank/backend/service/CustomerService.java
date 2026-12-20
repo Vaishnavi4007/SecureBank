@@ -17,9 +17,11 @@ import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
 import com.securebank.backend.dto.ChangePasswordRequest;
 import com.securebank.backend.dto.LoginRequest;
 import com.securebank.backend.dto.ProfileUpdateRequest;
+import com.securebank.backend.dto.RegisterRequest;
 import com.securebank.backend.dto.ForgotPasswordResponse;
 import com.securebank.backend.dto.VerifySecurityAnswerRequest;
 import com.securebank.backend.dto.ResetPasswordRequest;
+import com.securebank.backend.dto.CustomerProfileResponse;
 
 import com.securebank.backend.entity.Customer;
 import com.securebank.backend.entity.PasswordResetToken;
@@ -36,8 +38,13 @@ public class CustomerService {
 
     private final SecureRandom secureRandom = new SecureRandom();
 
+    // Login protection
     private static final int MAX_FAILED_ATTEMPTS = 5;
     private static final int LOCK_DURATION_MINUTES = 15;
+
+    // Security answer protection
+    private static final int MAX_SECURITY_ANSWER_ATTEMPTS = 5;
+    private static final int SECURITY_ANSWER_LOCK_DURATION_MINUTES = 15;
 
     public CustomerService(
             CustomerRepository customerRepository,
@@ -48,43 +55,59 @@ public class CustomerService {
         this.passwordEncoder = new BCryptPasswordEncoder();
     }
 
-    // Customer Registration
-    public Customer registerCustomer(Customer customer) {
+    // Customer Registration - Secure Response
+    public CustomerProfileResponse registerCustomer(RegisterRequest request) {
 
-        if (customerRepository.existsByEmail(customer.getEmail())) {
+        if (customerRepository.existsByEmail(request.email())) {
             throw new RuntimeException("Email already registered!");
         }
 
-        if (customer.getSecurityQuestion() == null ||
-                customer.getSecurityQuestion().isBlank()) {
+        if (request.securityQuestion() == null ||
+                request.securityQuestion().isBlank()) {
             throw new RuntimeException("Please select a security question!");
         }
 
-        if (customer.getSecurityAnswer() == null ||
-                customer.getSecurityAnswer().isBlank()) {
+        if (request.securityAnswer() == null ||
+                request.securityAnswer().isBlank()) {
             throw new RuntimeException("Security answer is required!");
         }
 
-        // Never accept ADMIN role from registration
-        customer.setRole("CUSTOMER");
+        Customer customer = new Customer();
 
-        // New customers are ACTIVE
-        customer.setStatus("ACTIVE");
+        customer.setFullName(request.fullName());
+        customer.setEmail(request.email());
+        customer.setPhoneNumber(request.phoneNumber());
 
+        // Hash the customer password
         String encryptedPassword =
-                passwordEncoder.encode(customer.getPassword());
+                passwordEncoder.encode(request.password());
 
         customer.setPassword(encryptedPassword);
 
+        customer.setSecurityQuestion(request.securityQuestion());
+
+        // Normalize and hash the security answer
         String normalizedAnswer =
-                customer.getSecurityAnswer().trim().toLowerCase();
+                request.securityAnswer().trim().toLowerCase();
 
         String encryptedAnswer =
                 passwordEncoder.encode(normalizedAnswer);
 
         customer.setSecurityAnswer(encryptedAnswer);
 
-        return customerRepository.save(customer);
+        // Assign default customer role and status
+        customer.setRole("CUSTOMER");
+        customer.setStatus("ACTIVE");
+
+        Customer savedCustomer = customerRepository.save(customer);
+
+        // Return only safe customer profile fields
+        return new CustomerProfileResponse(
+                savedCustomer.getId(),
+                savedCustomer.getFullName(),
+                savedCustomer.getEmail(),
+                savedCustomer.getPhoneNumber()
+        );
     }
 
     // Customer Login with Account Lockout Protection
@@ -199,8 +222,21 @@ public class CustomerService {
         return customer;
     }
 
+    // Get secure customer profile response
+    public CustomerProfileResponse getCustomerProfileResponse(String email) {
+
+        Customer customer = getCustomerProfile(email);
+
+        return new CustomerProfileResponse(
+                customer.getId(),
+                customer.getFullName(),
+                customer.getEmail(),
+                customer.getPhoneNumber()
+        );
+    }
+
     // Update logged-in customer profile
-    public Customer updateCustomerProfile(
+    public CustomerProfileResponse updateCustomerProfile(
             String email,
             ProfileUpdateRequest request) {
 
@@ -209,7 +245,14 @@ public class CustomerService {
         customer.setFullName(request.fullName());
         customer.setPhoneNumber(request.phoneNumber());
 
-        return customerRepository.save(customer);
+        Customer updatedCustomer = customerRepository.save(customer);
+
+        return new CustomerProfileResponse(
+                updatedCustomer.getId(),
+                updatedCustomer.getFullName(),
+                updatedCustomer.getEmail(),
+                updatedCustomer.getPhoneNumber()
+        );
     }
 
     // Change Customer Password
@@ -274,18 +317,20 @@ public class CustomerService {
         );
     }
 
-    // Step 2: Verify Security Answer
-    @Transactional
+    // Step 2: Verify Security Answer with Lockout Protection
+    @Transactional(noRollbackFor = SecurityAnswerAttemptException.class)
     public String verifySecurityAnswer(
             VerifySecurityAnswerRequest request) {
 
-        Customer customer = customerRepository
-                .findByEmail(request.email())
-                .orElseThrow(() ->
-                        new RuntimeException(
-                                "Invalid email or security answer!"
-                        )
-                );
+        // Retrieve customer with database-level row locking
+        Optional<Customer> optionalCustomer =
+                customerRepository.findByEmailForUpdate(request.email());
+
+        Customer customer = optionalCustomer.orElseThrow(() ->
+                new RuntimeException(
+                        "Invalid email or security answer!"
+                )
+        );
 
         if (!"ACTIVE".equalsIgnoreCase(customer.getStatus())) {
             throw new RuntimeException(
@@ -293,6 +338,40 @@ public class CustomerService {
             );
         }
 
+        LocalDateTime now = LocalDateTime.now();
+
+        // Check security-answer temporary lock
+        if (customer.getSecurityAnswerLockTime() != null) {
+
+            LocalDateTime unlockTime =
+                    customer.getSecurityAnswerLockTime()
+                            .plusMinutes(
+                                    SECURITY_ANSWER_LOCK_DURATION_MINUTES
+                            );
+
+            if (now.isBefore(unlockTime)) {
+
+                long remainingMillis =
+                        Duration.between(now, unlockTime).toMillis();
+
+                long remainingSeconds =
+                        (remainingMillis + 999) / 1000;
+
+                throw new SecurityAnswerAttemptException(
+                        "Too many incorrect security answers. "
+                        + "Try again later. Remaining seconds: "
+                        + remainingSeconds
+                );
+            }
+
+            // Lock period expired
+            customer.setFailedSecurityAnswerAttempts(0);
+            customer.setSecurityAnswerLockTime(null);
+
+            customerRepository.save(customer);
+        }
+
+        // Normalize submitted answer
         String normalizedAnswer =
                 request.securityAnswer().trim().toLowerCase();
 
@@ -301,14 +380,43 @@ public class CustomerService {
                 customer.getSecurityAnswer()
         );
 
+        // Incorrect security answer
         if (!answerMatches) {
-            throw new RuntimeException(
+
+            int attempts =
+                    customer.getFailedSecurityAnswerAttempts() + 1;
+
+            customer.setFailedSecurityAnswerAttempts(attempts);
+
+            if (attempts >= MAX_SECURITY_ANSWER_ATTEMPTS) {
+
+                customer.setSecurityAnswerLockTime(now);
+
+                customerRepository.save(customer);
+
+                throw new SecurityAnswerAttemptException(
+                        "Too many incorrect security answers. "
+                        + "Account temporarily locked for 15 minutes."
+                );
+            }
+
+            customerRepository.save(customer);
+
+            throw new SecurityAnswerAttemptException(
                     "Invalid email or security answer!"
             );
         }
 
+        // Successful verification resets failed attempts
+        customer.setFailedSecurityAnswerAttempts(0);
+        customer.setSecurityAnswerLockTime(null);
+
+        customerRepository.save(customer);
+
+        // Delete previous reset tokens
         resetTokenRepository.deleteByCustomerId(customer.getId());
 
+        // Generate a secure random reset token
         byte[] randomBytes = new byte[32];
 
         secureRandom.nextBytes(randomBytes);
@@ -344,7 +452,7 @@ public class CustomerService {
                 );
 
         if (token.isUsed() ||
-                token.getExpiresAt().isBefore(LocalDateTime.now())) {
+                !token.getExpiresAt().isAfter(LocalDateTime.now())) {
 
             throw new RuntimeException(
                     "Invalid or expired reset token!"
@@ -379,11 +487,13 @@ public class CustomerService {
 
         customer.setPassword(encryptedPassword);
 
+        // Reset login lockout
         customer.setFailedLoginAttempts(0);
         customer.setLockTime(null);
 
         customerRepository.save(customer);
 
+        // Mark reset token as used
         token.setUsed(true);
 
         resetTokenRepository.save(token);
@@ -411,6 +521,15 @@ public class CustomerService {
                     "Unable to generate token hash",
                     exception
             );
+        }
+    }
+
+    // Custom exception for security-answer lockout
+    private static class SecurityAnswerAttemptException
+            extends RuntimeException {
+
+        public SecurityAnswerAttemptException(String message) {
+            super(message);
         }
     }
 }

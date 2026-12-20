@@ -2,7 +2,11 @@
 package com.securebank.backend.service;
 
 import com.securebank.backend.dto.LoginRequest;
+import com.securebank.backend.dto.RegisterRequest;
+import com.securebank.backend.dto.CustomerProfileResponse;
+
 import com.securebank.backend.entity.Customer;
+
 import com.securebank.backend.repository.CustomerRepository;
 import com.securebank.backend.repository.PasswordResetTokenRepository;
 
@@ -36,6 +40,7 @@ class CustomerServiceTest {
 
     @BeforeEach
     void setUp() {
+
         customerService = new CustomerService(
                 customerRepository,
                 resetTokenRepository
@@ -48,59 +53,50 @@ class CustomerServiceTest {
     @Test
     void testRegisterCustomerSuccessfully() {
 
-        Customer customer = new Customer(
+        RegisterRequest request = new RegisterRequest(
                 "Vaishnavi",
                 "vaishnavi@gmail.com",
                 "9876543210",
-                "Password@123"
+                "Password@123",
+                "Your favourite color?",
+                "Blue"
         );
 
-        customer.setSecurityQuestion("Your favourite color?");
-        customer.setSecurityAnswer("Blue");
-
-        when(customerRepository.existsByEmail(customer.getEmail()))
+        when(customerRepository.existsByEmail(request.email()))
                 .thenReturn(false);
 
         when(customerRepository.save(any(Customer.class)))
-                .thenAnswer(invocation -> invocation.getArgument(0));
-
-        Customer result = customerService.registerCustomer(customer);
+        .thenAnswer(invocation -> invocation.getArgument(0));
+        CustomerProfileResponse result =
+                customerService.registerCustomer(request);
 
         assertNotNull(result);
-        assertEquals("Vaishnavi", result.getFullName());
-        assertEquals("CUSTOMER", result.getRole());
-        assertEquals("ACTIVE", result.getStatus());
+        assertEquals("Vaishnavi", result.fullName());
+        assertEquals("vaishnavi@gmail.com", result.email());
+        assertEquals("9876543210", result.phoneNumber());
 
-        assertTrue(encoder.matches(
-                "Password@123",
-                result.getPassword()
-        ));
-
-        assertTrue(encoder.matches(
-                "blue",
-                result.getSecurityAnswer()
-        ));
-
-        verify(customerRepository).save(customer);
+        verify(customerRepository).save(any(Customer.class));
     }
 
     // Test 2: Duplicate email registration
     @Test
     void testRegisterCustomerWithDuplicateEmail() {
 
-        Customer customer = new Customer(
+        RegisterRequest request = new RegisterRequest(
                 "Vaishnavi",
                 "vaishnavi@gmail.com",
                 "9876543210",
-                "Password@123"
+                "Password@123",
+                "Your favourite color?",
+                "Blue"
         );
 
-        when(customerRepository.existsByEmail(customer.getEmail()))
+        when(customerRepository.existsByEmail(request.email()))
                 .thenReturn(true);
 
         RuntimeException exception = assertThrows(
                 RuntimeException.class,
-                () -> customerService.registerCustomer(customer)
+                () -> customerService.registerCustomer(request)
         );
 
         assertEquals(
@@ -249,17 +245,5 @@ class CustomerServiceTest {
         );
 
         verify(customerRepository, never()).save(any(Customer.class));
-    }
-        // Test 7: Generate BCrypt hash for admin security answer
-    @Test
-    void generateAdminSecurityAnswerHash() {
-
-        BCryptPasswordEncoder encoder =
-                new BCryptPasswordEncoder();
-
-        String hashedAnswer = encoder.encode("blue");
-
-        System.out.println("ADMIN SECURITY ANSWER HASH:");
-        System.out.println(hashedAnswer);
     }
 }

@@ -61,6 +61,12 @@ public class Customer {
 
     private LocalDateTime lockTime;
 
+    // Security answer protection fields
+    @Column(nullable = false)
+    private int failedSecurityAnswerAttempts = 0;
+
+    private LocalDateTime securityAnswerLockTime;
+
     // User role
     @Column(nullable = false, length = 20)
     private String role = "CUSTOMER";
@@ -142,6 +148,8 @@ public class Customer {
         this.securityAnswer = securityAnswer;
     }
 
+    // Login security getters and setters
+
     public int getFailedLoginAttempts() {
         return failedLoginAttempts;
     }
@@ -158,6 +166,28 @@ public class Customer {
         this.lockTime = lockTime;
     }
 
+    // Security answer protection getters and setters
+
+    public int getFailedSecurityAnswerAttempts() {
+        return failedSecurityAnswerAttempts;
+    }
+
+    public void setFailedSecurityAnswerAttempts(
+            int failedSecurityAnswerAttempts) {
+        this.failedSecurityAnswerAttempts = failedSecurityAnswerAttempts;
+    }
+
+    public LocalDateTime getSecurityAnswerLockTime() {
+        return securityAnswerLockTime;
+    }
+
+    public void setSecurityAnswerLockTime(
+            LocalDateTime securityAnswerLockTime) {
+        this.securityAnswerLockTime = securityAnswerLockTime;
+    }
+
+    // Role getters and setters
+
     public String getRole() {
         return role;
     }
@@ -165,6 +195,8 @@ public class Customer {
     public void setRole(String role) {
         this.role = role;
     }
+
+    // Status getters and setters
 
     public String getStatus() {
         return status;

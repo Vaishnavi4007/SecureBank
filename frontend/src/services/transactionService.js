@@ -1,39 +1,5 @@
 
-const API_URL = "http://localhost:8080/api/transactions";
-
-// Get JWT authorization headers
-const getAuthHeaders = (idempotencyKey = null) => {
-    const token = localStorage.getItem("token");
-
-    if (!token) {
-        throw new Error(
-            "Please login again. Authentication token not found."
-        );
-    }
-
-    const headers = {
-        "Content-Type": "application/json",
-        "Authorization": `Bearer ${token}`
-    };
-
-    if (idempotencyKey) {
-        headers["Idempotency-Key"] = idempotencyKey;
-    }
-
-    return headers;
-};
-
-// Read API error response
-const getErrorMessage = async (response, defaultMessage) => {
-    const data = await response.json().catch(() => null);
-
-    return (
-        data?.message ||
-        data?.detail ||
-        data?.error ||
-        defaultMessage
-    );
-};
+import { BASE_URL, getAuthHeaders, apiRequest } from "./api";
 
 // Deposit money
 export const depositMoney = async (
@@ -41,24 +7,13 @@ export const depositMoney = async (
     amount,
     idempotencyKey
 ) => {
-    const response = await fetch(
-        `${API_URL}/deposit/${accountId}?amount=${encodeURIComponent(amount)}`,
+    return await apiRequest(
+        `${BASE_URL}/transactions/deposit/${accountId}?amount=${encodeURIComponent(amount)}`,
         {
             method: "POST",
-            headers: getAuthHeaders(idempotencyKey)
+            headers: getAuthHeadersWithIdempotency(idempotencyKey)
         }
     );
-
-    if (!response.ok) {
-        throw new Error(
-            await getErrorMessage(
-                response,
-                "Deposit failed. Please try again."
-            )
-        );
-    }
-
-    return await response.json();
 };
 
 // Withdraw money
@@ -67,24 +22,13 @@ export const withdrawMoney = async (
     amount,
     idempotencyKey
 ) => {
-    const response = await fetch(
-        `${API_URL}/withdraw/${accountId}?amount=${encodeURIComponent(amount)}`,
+    return await apiRequest(
+        `${BASE_URL}/transactions/withdraw/${accountId}?amount=${encodeURIComponent(amount)}`,
         {
             method: "POST",
-            headers: getAuthHeaders(idempotencyKey)
+            headers: getAuthHeadersWithIdempotency(idempotencyKey)
         }
     );
-
-    if (!response.ok) {
-        throw new Error(
-            await getErrorMessage(
-                response,
-                "Withdrawal failed. Please try again."
-            )
-        );
-    }
-
-    return await response.json();
 };
 
 // Transfer money
@@ -94,38 +38,35 @@ export const transferMoney = async (
     amount,
     idempotencyKey
 ) => {
-    const response = await fetch(
-        `${API_URL}/transfer?senderAccountId=${encodeURIComponent(senderAccountId)}&receiverAccountNumber=${encodeURIComponent(receiverAccountNumber)}&amount=${encodeURIComponent(amount)}`,
+    return await apiRequest(
+        `${BASE_URL}/transactions/transfer?senderAccountId=${encodeURIComponent(senderAccountId)}&receiverAccountNumber=${encodeURIComponent(receiverAccountNumber)}&amount=${encodeURIComponent(amount)}`,
         {
             method: "POST",
-            headers: getAuthHeaders(idempotencyKey)
+            headers: getAuthHeadersWithIdempotency(idempotencyKey)
         }
     );
-
-    const data = await response.text();
-
-    if (!response.ok) {
-        throw new Error(
-            data || "Money transfer failed. Please try again."
-        );
-    }
-
-    return data;
 };
 
 // Get customer transaction history
 export const getCustomerTransactions = async (customerId) => {
-    const response = await fetch(
-        `${API_URL}/customer/${customerId}`,
+    return await apiRequest(
+        `${BASE_URL}/transactions/customer/${customerId}`,
         {
             method: "GET",
             headers: getAuthHeaders()
         }
     );
+};
 
-    if (!response.ok) {
-        throw new Error("Failed to fetch transaction history");
+// Get JWT headers with idempotency key
+const getAuthHeadersWithIdempotency = (idempotencyKey) => {
+
+    if (!idempotencyKey || !idempotencyKey.trim()) {
+        throw new Error("Idempotency key is required.");
     }
 
-    return await response.json();
+    return {
+        ...getAuthHeaders(),
+        "Idempotency-Key": idempotencyKey
+    };
 };

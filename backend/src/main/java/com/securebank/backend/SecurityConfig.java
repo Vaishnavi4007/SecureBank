@@ -3,6 +3,7 @@ package com.securebank.backend;
 
 import java.util.List;
 
+import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -30,13 +31,16 @@ public class SecurityConfig {
         CorsConfiguration configuration = new CorsConfiguration();
 
         configuration.setAllowedOrigins(
-                List.of("http://localhost:5173"));
+                List.of("http://localhost:5173")
+        );
 
         configuration.setAllowedMethods(
-                List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
+                List.of("GET", "POST", "PUT", "DELETE", "OPTIONS")
+        );
 
         configuration.setAllowedHeaders(
-        List.of("Content-Type", "Authorization", "Idempotency-Key"));
+                List.of("Content-Type", "Authorization", "Idempotency-Key")
+        );
 
         configuration.setAllowCredentials(true);
 
@@ -60,6 +64,20 @@ public class SecurityConfig {
         );
     }
 
+    // Prevent automatic servlet-container registration.
+    // The JWT filter will run through Spring Security only.
+    @Bean
+    public FilterRegistrationBean<JwtAuthenticationFilter>
+            jwtFilterRegistration(JwtAuthenticationFilter filter) {
+
+        FilterRegistrationBean<JwtAuthenticationFilter> registration =
+                new FilterRegistrationBean<>(filter);
+
+        registration.setEnabled(false);
+
+        return registration;
+    }
+
     // Configure Spring Security
     @Bean
     public SecurityFilterChain securityFilterChain(
@@ -70,7 +88,7 @@ public class SecurityConfig {
         http
             // CORS
             .cors(cors ->
-                cors.configurationSource(corsConfigurationSource())
+                    cors.configurationSource(corsConfigurationSource())
             )
 
             // Disable CSRF for stateless JWT authentication
@@ -78,51 +96,51 @@ public class SecurityConfig {
 
             // Stateless session management
             .sessionManagement(session ->
-                session.sessionCreationPolicy(
-                    SessionCreationPolicy.STATELESS
-                )
+                    session.sessionCreationPolicy(
+                            SessionCreationPolicy.STATELESS
+                    )
             )
 
-            // Add JWT filter
+            // Add JWT filter before UsernamePasswordAuthenticationFilter
             .addFilterBefore(
-                jwtAuthenticationFilter,
-                UsernamePasswordAuthenticationFilter.class
+                    jwtAuthenticationFilter,
+                    UsernamePasswordAuthenticationFilter.class
             )
 
             // Authorization rules
             .authorizeHttpRequests(auth -> auth
 
-                // Public endpoints
-                .requestMatchers(
-                    "/",
-                    "/error"
-                ).permitAll()
+                    // Public endpoints
+                    .requestMatchers(
+                            "/",
+                            "/error"
+                    ).permitAll()
 
-                // Customer registration and login
-                .requestMatchers(
-                    HttpMethod.POST,
-                    "/api/customers/register",
-                    "/api/customers/login"
-                ).permitAll()
+                    // Customer registration and login
+                    .requestMatchers(
+                            HttpMethod.POST,
+                            "/api/customers/register",
+                            "/api/customers/login"
+                    ).permitAll()
 
-                // Forgot password endpoints
-                .requestMatchers(
-                    HttpMethod.POST,
-                    "/api/customers/forgot-password",
-                    "/api/customers/verify-security-answer",
-                    "/api/customers/reset-password"
-                ).permitAll()
+                    // Forgot password endpoints
+                    .requestMatchers(
+                            HttpMethod.POST,
+                            "/api/customers/forgot-password",
+                            "/api/customers/verify-security-answer",
+                            "/api/customers/reset-password"
+                    ).permitAll()
 
-                // Admin-only endpoints
-                .requestMatchers("/api/admin/**")
-                .hasRole("ADMIN")
+                    // Admin-only endpoints
+                    .requestMatchers("/api/admin/**")
+                    .hasRole("ADMIN")
 
-                // Customer-only endpoints
-                .requestMatchers("/api/customers/**")
-                .hasRole("CUSTOMER")
+                    // Customer-only endpoints
+                    .requestMatchers("/api/customers/**")
+                    .hasRole("CUSTOMER")
 
-                // All remaining endpoints require authentication
-                .anyRequest().authenticated()
+                    // All remaining endpoints require authentication
+                    .anyRequest().authenticated()
             );
 
         return http.build();

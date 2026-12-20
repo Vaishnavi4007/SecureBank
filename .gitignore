@@ -1,34 +1,13 @@
-# Environment variables and secrets
 .env
 .env.*
 !.env.example
-**/application-local.properties
-
-# Java / Maven
 **/target/
-**/build/
-
-# React / Node
 **/node_modules/
 **/dist/
-**/dist-ssr/
-
-# Logs
 *.log
-npm-debug.log*
-
-# IDE files
 .vscode/
 .idea/
-*.iml
+backend/effective-pom
+backend/effective-pom.xml
 
-# OS files
-.DS_Store
-Thumbs.db
-
-# Certificates and private keys
-*.pem
-*.key
-*.p12
-*.jks
 backend/classpath.txt

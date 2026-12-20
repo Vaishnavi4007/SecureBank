@@ -4,7 +4,10 @@ import { useEffect, useRef, useState } from "react";
 import { jsPDF } from "jspdf";
 import autoTable from "jspdf-autotable";
 
-import { getCustomerAccounts } from "../services/accountService";
+import {
+    getCustomerAccounts,
+    createAccount
+} from "../services/accountService";
 import { changePassword } from "../services/customerService";
 
 import {
@@ -492,7 +495,7 @@ function Dashboard() {
     doc.save("SecureBank_Statement.pdf");
   };
   // Create a new bank account
-async function handleCreateAccount(event){
+async function handleCreateAccount(event) {
     event.preventDefault();
 
     setCreateMessage("");
@@ -505,23 +508,7 @@ async function handleCreateAccount(event){
             throw new Error("Please login again.");
         }
 
-        const response = await fetch(
-            `http://localhost:8080/api/accounts/create/${customerId}?accountType=${encodeURIComponent(accountType)}`,
-            {
-                method: "POST",
-                headers: {
-                    Authorization: `Bearer ${token}`
-                }
-            }
-        );
-
-        const data = await response.json().catch(() => null);
-
-        if (!response.ok) {
-            throw new Error(
-            data?.message || "Unable to create account."
-          );
-        }
+        const data = await createAccount(customerId, accountType);
 
         setCreateMessage("Account created successfully!");
         setShowCreateForm(false);
@@ -536,6 +523,7 @@ async function handleCreateAccount(event){
         setCreating(false);
     }
 }
+
   // Handle deposit
   async function handleDeposit(event) {
     event.preventDefault();

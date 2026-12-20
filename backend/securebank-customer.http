@@ -1,0 +1,34 @@
+
+@baseUrl = http://localhost:8080
+@customerId = 3
+@accountId = 4
+@receiverAccountNumber = SB46CF1CA63395
+
+### 1. Customer Login
+# @name customerLogin
+POST {{baseUrl}}/api/customers/login
+Content-Type: application/json
+
+{
+  "email": "vaishuu@gmail.com",
+  "password": "Vaishu@12345"
+}
+
+### 2. Deposit ₹500
+POST {{baseUrl}}/api/transactions/deposit/{{accountId}}?amount=500
+Authorization: Bearer {{customerLogin.response.body.token}}
+Idempotency-Key: deposit-test-001
+
+### 3. Withdraw ₹200
+POST {{baseUrl}}/api/transactions/withdraw/{{accountId}}?amount=200
+Authorization: Bearer {{customerLogin.response.body.token}}
+Idempotency-Key: withdraw-test-001
+
+### 4. Transfer ₹100
+POST {{baseUrl}}/api/transactions/transfer?senderAccountId={{accountId}}&receiverAccountNumber={{receiverAccountNumber}}&amount=100
+Authorization: Bearer {{customerLogin.response.body.token}}
+Idempotency-Key: transfer-test-001
+
+### 5. Get Transaction History
+GET {{baseUrl}}/api/transactions/customer/{{customerId}}
+Authorization: Bearer {{customerLogin.response.body.token}}

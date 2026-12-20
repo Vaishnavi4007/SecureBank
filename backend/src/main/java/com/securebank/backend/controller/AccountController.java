@@ -8,7 +8,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.web.bind.annotation.*;
 
 import com.securebank.backend.dto.AccountResponse;
-import com.securebank.backend.entity.Account;
 import com.securebank.backend.service.AccountService;
 
 @RestController
@@ -24,7 +23,7 @@ public class AccountController {
     // Create a new account
     @PostMapping("/create/{customerId}")
     @ResponseStatus(HttpStatus.CREATED)
-    public Account createAccount(
+    public AccountResponse createAccount(
             @PathVariable Long customerId,
             @RequestParam String accountType,
             Authentication authentication) {

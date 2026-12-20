@@ -3,9 +3,10 @@ package com.securebank.backend;
 
 import java.util.HashMap;
 import java.util.Map;
-import org.springframework.web.server.ResponseStatusException;
+
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -29,23 +30,20 @@ public class GlobalExceptionHandler {
                 .status(HttpStatus.LOCKED)
                 .body(response);
     }
-// Handle HTTP status exceptions
-@ExceptionHandler(ResponseStatusException.class)
-public ResponseEntity<Map<String, String>> handleResponseStatusException(
-        ResponseStatusException ex) {
 
-    return ResponseEntity
-            .status(ex.getStatusCode())
-            .body(Map.of("message", ex.getReason()));
-}
-    // Handle runtime exceptions
-    @ExceptionHandler(RuntimeException.class)
-    public ResponseEntity<Map<String, String>> handleRuntimeException(
-            RuntimeException ex) {
+    // Handle HTTP status exceptions
+    @ExceptionHandler(ResponseStatusException.class)
+    public ResponseEntity<Map<String, String>> handleResponseStatusException(
+            ResponseStatusException ex) {
 
         return ResponseEntity
-                .status(HttpStatus.BAD_REQUEST)
-                .body(Map.of("message", ex.getMessage()));
+                .status(ex.getStatusCode())
+                .body(Map.of(
+                        "message",
+                        ex.getReason() != null
+                                ? ex.getReason()
+                                : "Request failed."
+                ));
     }
 
     // Handle validation errors

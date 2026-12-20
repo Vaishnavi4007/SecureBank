@@ -2,10 +2,7 @@
 package com.securebank.backend.controller;
 
 import java.util.Map;
-import com.securebank.backend.dto.ForgotPasswordRequest;
-import com.securebank.backend.dto.ForgotPasswordResponse;
-import com.securebank.backend.dto.VerifySecurityAnswerRequest;
-import com.securebank.backend.dto.ResetPasswordRequest;
+
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PutMapping;
@@ -17,11 +14,19 @@ import org.springframework.security.core.Authentication;
 
 import jakarta.validation.Valid;
 
+import com.securebank.backend.dto.RegisterRequest;
 import com.securebank.backend.dto.LoginRequest;
 import com.securebank.backend.dto.LoginResponse;
+import com.securebank.backend.dto.CustomerProfileResponse;
 import com.securebank.backend.dto.ProfileUpdateRequest;
 import com.securebank.backend.dto.ChangePasswordRequest;
+import com.securebank.backend.dto.ForgotPasswordRequest;
+import com.securebank.backend.dto.ForgotPasswordResponse;
+import com.securebank.backend.dto.VerifySecurityAnswerRequest;
+import com.securebank.backend.dto.ResetPasswordRequest;
+
 import com.securebank.backend.entity.Customer;
+
 import com.securebank.backend.service.CustomerService;
 import com.securebank.backend.service.JwtService;
 
@@ -40,12 +45,12 @@ public class CustomerController {
         this.jwtService = jwtService;
     }
 
-    // Customer Registration
+    // Customer Registration - Secure Response
     @PostMapping("/register")
-    public Customer registerCustomer(
-            @Valid @RequestBody Customer customer) {
+    public CustomerProfileResponse registerCustomer(
+            @Valid @RequestBody RegisterRequest request) {
 
-        return customerService.registerCustomer(customer);
+        return customerService.registerCustomer(request);
     }
 
     // Customer Login
@@ -58,26 +63,27 @@ public class CustomerController {
         String token = jwtService.generateToken(customer);
 
         return new LoginResponse(
-        token,
-        customer.getId(),
-        customer.getFullName(),
-        customer.getEmail(),
-        customer.getRole()
-);
+                token,
+                customer.getId(),
+                customer.getFullName(),
+                customer.getEmail(),
+                customer.getRole()
+        );
     }
 
     // Get logged-in customer profile
     @GetMapping("/profile")
-    public Customer getProfile(Authentication authentication) {
+    public CustomerProfileResponse getProfile(
+            Authentication authentication) {
 
         String email = authentication.getName();
 
-        return customerService.getCustomerProfile(email);
+        return customerService.getCustomerProfileResponse(email);
     }
 
     // Update logged-in customer profile
     @PutMapping("/profile")
-    public Customer updateProfile(
+    public CustomerProfileResponse updateProfile(
             Authentication authentication,
             @Valid @RequestBody ProfileUpdateRequest request) {
 
@@ -132,8 +138,8 @@ public class CustomerController {
         customerService.resetPassword(request);
 
         return Map.of(
-                "message", "Password reset successfully!"
+                "message",
+                "Password reset successfully!"
         );
     }
-
 }

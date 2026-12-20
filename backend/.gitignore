@@ -38,3 +38,5 @@ build/
 
 # Local configuration overrides
 application-local.properties
+backend/effective-pom
+backend/effective-pom.xml
