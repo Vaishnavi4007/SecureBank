@@ -1,0 +1,261 @@
+# =====================================================
+# SECUREBANK - API TESTING
+# =====================================================
+
+# IMPORTANT:
+# Replace the YOUR_* values below with your local test
+# credentials before running requests.
+# Never commit real credentials to GitHub.
+
+@baseUrl = http://localhost:8080
+
+# ADMIN TEST CREDENTIALS
+@adminEmail = YOUR_ADMIN_EMAIL_HERE
+@adminPassword = YOUR_ADMIN_PASSWORD_HERE
+@adminCurrentPassword = YOUR_ADMIN_CURRENT_PASSWORD_HERE
+@adminNewPassword = YOUR_ADMIN_NEW_PASSWORD_HERE
+
+# CUSTOMER TEST CREDENTIALS
+@customerAEmail = YOUR_CUSTOMER_A_EMAIL_HERE
+@customerAPassword = YOUR_CUSTOMER_A_PASSWORD_HERE
+
+@customerBEmail = securebank.test.2026@example.com
+@customerBPassword = YOUR_TEST_CUSTOMER_PASSWORD_HERE
+
+@customerInitialPassword = YOUR_INITIAL_TEST_PASSWORD_HERE
+@customerChangedPassword = YOUR_CHANGED_TEST_PASSWORD_HERE
+@customerFinalPassword = YOUR_FINAL_TEST_PASSWORD_HERE
+
+@customerPhone = YOUR_TEST_PHONE_NUMBER
+@securityAnswer = YOUR_TEST_SECURITY_ANSWER
+
+### =====================================================
+### SECUREBANK - ADMIN API TESTING
+### =====================================================
+
+### ADMIN LOGIN
+# @name adminLogin
+POST {{baseUrl}}/api/customers/login
+Content-Type: application/json
+
+{
+    "email": "{{adminEmail}}",
+    "password": "{{adminPassword}}"
+}
+
+### ADMIN TOKEN
+@adminToken = {{adminLogin.response.body.$.token}}
+
+### ADMIN DASHBOARD
+GET {{baseUrl}}/api/admin/dashboard
+Authorization: Bearer {{adminToken}}
+
+### ADMIN DASHBOARD STATISTICS
+GET {{baseUrl}}/api/admin/dashboard/stats
+Authorization: Bearer {{adminToken}}
+
+### GET ALL CUSTOMERS
+GET {{baseUrl}}/api/admin/customers
+Authorization: Bearer {{adminToken}}
+
+### BLOCK CUSTOMER
+PUT {{baseUrl}}/api/admin/customers/2/block
+Authorization: Bearer {{adminToken}}
+
+### BLOCKED CUSTOMER LOGIN TEST
+POST {{baseUrl}}/api/customers/login
+Content-Type: application/json
+
+{
+    "email": "{{customerAEmail}}",
+    "password": "{{customerAPassword}}"
+}
+
+### UNBLOCK CUSTOMER
+PUT {{baseUrl}}/api/admin/customers/2/unblock
+Authorization: Bearer {{adminToken}}
+
+### CUSTOMER LOGIN AFTER UNBLOCKING
+POST {{baseUrl}}/api/customers/login
+Content-Type: application/json
+
+{
+    "email": "{{customerAEmail}}",
+    "password": "{{customerAPassword}}"
+}
+
+### GET ALL BANK ACCOUNTS
+GET {{baseUrl}}/api/admin/accounts
+Authorization: Bearer {{adminToken}}
+
+### GET ALL TRANSACTIONS
+GET {{baseUrl}}/api/admin/transactions
+Authorization: Bearer {{adminToken}}
+
+### ADMIN CHANGE PASSWORD
+POST {{baseUrl}}/api/admin/change-password
+Authorization: Bearer {{adminToken}}
+Content-Type: application/json
+
+{
+    "currentPassword": "{{adminCurrentPassword}}",
+    "newPassword": "{{adminNewPassword}}",
+    "confirmPassword": "{{adminNewPassword}}"
+}
+
+
+### =====================================================
+### SECUREBANK - CUSTOMER API TESTING
+### =====================================================
+
+### CUSTOMER REGISTRATION
+POST {{baseUrl}}/api/customers/register
+Content-Type: application/json
+
+{
+    "fullName": "SecureBank Test User",
+    "email": "{{customerBEmail}}",
+    "phoneNumber": "{{customerPhone}}",
+    "password": "{{customerInitialPassword}}",
+    "securityQuestion": "What is your favourite color?",
+    "securityAnswer": "{{securityAnswer}}"
+}
+
+### CUSTOMER LOGIN
+# @name customerLogin
+POST {{baseUrl}}/api/customers/login
+Content-Type: application/json
+
+{
+    "email": "{{customerBEmail}}",
+    "password": "{{customerInitialPassword}}"
+}
+
+### CUSTOMER TOKEN
+@customerToken = {{customerLogin.response.body.$.token}}
+
+### GET CUSTOMER PROFILE
+GET {{baseUrl}}/api/customers/profile
+Authorization: Bearer {{customerToken}}
+
+### UPDATE CUSTOMER PROFILE
+PUT {{baseUrl}}/api/customers/profile
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+    "fullName": "SecureBank Final User",
+    "phoneNumber": "{{customerPhone}}"
+}
+
+### CHANGE CUSTOMER PASSWORD
+POST {{baseUrl}}/api/customers/change-password
+Authorization: Bearer {{customerToken}}
+Content-Type: application/json
+
+{
+    "currentPassword": "{{customerInitialPassword}}",
+    "newPassword": "{{customerChangedPassword}}",
+    "confirmPassword": "{{customerChangedPassword}}"
+}
+
+### CUSTOMER LOGIN AFTER PASSWORD CHANGE
+# @name customerLoginAfterPasswordChange
+POST {{baseUrl}}/api/customers/login
+Content-Type: application/json
+
+{
+    "email": "{{customerBEmail}}",
+    "password": "{{customerChangedPassword}}"
+}
+
+### FORGOT PASSWORD - GET SECURITY QUESTION
+POST {{baseUrl}}/api/customers/forgot-password
+Content-Type: application/json
+
+{
+    "email": "{{customerBEmail}}"
+}
+
+### VERIFY SECURITY ANSWER
+# @name verifySecurityAnswer
+POST {{baseUrl}}/api/customers/verify-security-answer
+Content-Type: application/json
+
+{
+    "email": "{{customerBEmail}}",
+    "securityAnswer": "{{securityAnswer}}"
+}
+
+### RESET TOKEN
+@resetToken = {{verifySecurityAnswer.response.body.$.resetToken}}
+
+### RESET CUSTOMER PASSWORD
+POST {{baseUrl}}/api/customers/reset-password
+Content-Type: application/json
+
+{
+    "resetToken": "{{resetToken}}",
+    "newPassword": "{{customerFinalPassword}}",
+    "confirmPassword": "{{customerFinalPassword}}"
+}
+
+### CUSTOMER LOGIN AFTER PASSWORD RESET
+# @name customerLoginAfterReset
+POST {{baseUrl}}/api/customers/login
+Content-Type: application/json
+
+{
+    "email": "{{customerBEmail}}",
+    "password": "{{customerFinalPassword}}"
+}
+
+### VERIFY INCORRECT SECURITY ANSWER
+POST {{baseUrl}}/api/customers/verify-security-answer
+Content-Type: application/json
+
+{
+    "email": "{{customerBEmail}}",
+    "securityAnswer": "INCORRECT_TEST_ANSWER"
+}
+
+
+### =====================================================
+### CUSTOMER ISOLATION TESTING
+### =====================================================
+
+### CUSTOMER A LOGIN
+# @name customerA
+POST {{baseUrl}}/api/customers/login
+Content-Type: application/json
+
+{
+    "email": "{{customerAEmail}}",
+    "password": "{{customerAPassword}}"
+}
+
+### CUSTOMER B LOGIN
+# @name customerB
+POST {{baseUrl}}/api/customers/login
+Content-Type: application/json
+
+{
+    "email": "{{customerBEmail}}",
+    "password": "{{customerFinalPassword}}"
+}
+
+### CUSTOMER TOKENS
+@tokenA = {{customerA.response.body.$.token}}
+@tokenB = {{customerB.response.body.$.token}}
+
+### CUSTOMER B - ACCESS OWN ACCOUNTS
+GET {{baseUrl}}/api/accounts/customer/4
+Authorization: Bearer {{tokenB}}
+
+### CUSTOMER A - ACCESS OWN ACCOUNTS
+GET {{baseUrl}}/api/accounts/customer/3
+Authorization: Bearer {{tokenA}}
+
+### CUSTOMER A - TRY TO ACCESS CUSTOMER B ACCOUNTS
+GET {{baseUrl}}/api/accounts/customer/2
+Authorization: Bearer {{tokenA}}

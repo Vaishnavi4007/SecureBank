@@ -1,0 +1,333 @@
+
+/* Global styling */
+* {
+    box-sizing: border-box;
+}
+
+.login-container {
+    min-height: 100vh;
+    width: 100%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 30px;
+    font-family: Arial, sans-serif;
+    background: linear-gradient(135deg, #071a36, #102f57);
+}
+
+/* Login Card */
+.login-card {
+    width: 100%;
+    max-width: 460px;
+    background: #ffffff;
+    padding: 40px;
+    border-radius: 14px;
+    box-shadow: 0 8px 35px rgba(0, 0, 0, 0.2);
+}
+
+.login-header h1 {
+    color: #10294b;
+    font-size: 32px;
+    margin: 0 0 5px;
+}
+
+.login-header p {
+    color: #778399;
+    margin: 0 0 25px;
+}
+
+/* Form Fields */
+.form-group {
+    margin-bottom: 22px;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 9px;
+    color: #26364b;
+    font-weight: 600;
+}
+
+.form-group input {
+    display: block;
+    width: 100%;
+    padding: 14px;
+    border: 1px solid #dce2eb;
+    border-radius: 7px;
+    outline: none;
+    font-size: 15px;
+    background: #ffffff;
+}
+
+.form-group input:focus {
+    border-color: #173d68;
+    box-shadow: 0 0 0 3px rgba(23, 61, 104, 0.1);
+}
+
+/* Password Field */
+.password-input-wrapper {
+    position: relative;
+    width: 100%;
+}
+
+.password-input-wrapper input {
+    padding-right: 75px;
+}
+
+.password-toggle {
+    position: absolute;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    background: transparent;
+    border: none;
+    color: #173d68;
+    cursor: pointer;
+    font-weight: bold;
+    padding: 5px;
+}
+
+/* Login Options */
+.login-options {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    margin: 20px 0;
+    font-size: 13px;
+}
+
+.remember-me {
+    display: flex;
+    align-items: center;
+    gap: 7px;
+    color: #596579;
+}
+
+.remember-me input {
+    width: auto;
+}
+
+.forgot-password-link {
+    background: transparent;
+    border: none;
+    color: #173d68;
+    text-decoration: none;
+    font-weight: bold;
+    cursor: pointer;
+    font-size: 13px;
+    padding: 0;
+}
+
+.forgot-password-link:hover {
+    color: #c5a052;
+    text-decoration: underline;
+}
+
+/* Buttons */
+.login-button {
+    display: block;
+    width: 100%;
+    padding: 15px;
+    background: #d6b56d;
+    color: #071a36;
+    border: none;
+    border-radius: 7px;
+    font-size: 16px;
+    font-weight: bold;
+    cursor: pointer;
+    transition: 0.3s;
+}
+
+.login-button:hover {
+    background: #c5a052;
+}
+
+.login-button:disabled {
+    opacity: 0.6;
+    cursor: not-allowed;
+}
+
+/* Register Section */
+.register-link,
+.register-text {
+    text-align: center;
+    margin-top: 22px;
+    color: #778399;
+    font-size: 14px;
+}
+
+.register-link a,
+.register-text a {
+    color: #173d68;
+    text-decoration: none;
+    font-weight: bold;
+}
+
+.register-link a:hover,
+.register-text a:hover {
+    text-decoration: underline;
+}
+
+/* Error and Success Messages */
+.login-error {
+    margin-top: 15px;
+    padding: 12px;
+    border-radius: 6px;
+    background: #ffe8e8;
+    color: #b42318;
+    font-size: 14px;
+    text-align: center;
+}
+
+.login-message {
+    margin-top: 15px;
+    padding: 12px;
+    border-radius: 6px;
+    text-align: center;
+    font-size: 14px;
+}
+
+.login-message.success {
+    background: #e6ffed;
+    color: #176b35;
+}
+
+.login-message.error {
+    background: #ffe8e8;
+    color: #b42318;
+}
+
+/* Forgot Password Forms */
+.recovery-form {
+    width: 100%;
+}
+
+.security-question {
+    padding: 14px;
+    margin: 15px 0;
+    background: #f1f5fa;
+    border-left: 4px solid #d6b56d;
+    border-radius: 6px;
+    color: #10294b;
+    font-weight: 600;
+    line-height: 1.5;
+}
+
+.recovery-success {
+    padding: 15px;
+    margin-top: 15px;
+    background: #e6ffed;
+    color: #176b35;
+    border-radius: 7px;
+    text-align: center;
+    line-height: 1.6;
+}
+
+/* Responsive Design */
+@media (max-width: 600px) {
+    .login-container {
+        padding: 15px;
+    }
+
+    .login-card {
+        padding: 28px 22px;
+    }
+
+    .login-header h1 {
+        font-size: 27px;
+    }
+
+    .login-options {
+        flex-wrap: wrap;
+    }
+}
+
+/* Recovery page headings */
+.login-card h2 {
+    color: #10294b;
+    font-size: 25px;
+    margin: 25px 0 5px;
+}
+
+/* Recovery page description */
+.recovery-form p {
+    color: #778399;
+    font-size: 14px;
+    line-height: 1.6;
+    margin: 8px 0 18px;
+}
+
+/* Recovery form labels */
+.recovery-form .form-group label {
+    color: #26364b;
+    font-size: 14px;
+}
+
+/* Security question */
+.security-question {
+    background: #f1f5fa;
+    border-left: 4px solid #d6b56d;
+    border-radius: 7px;
+    padding: 16px;
+    margin: 15px 0 22px;
+    color: #10294b;
+    font-size: 15px;
+    line-height: 1.6;
+}
+
+/* Back to Login link */
+.login-card a {
+    color: #173d68;
+    font-weight: 600;
+    text-decoration: none;
+}
+
+.login-card a:hover {
+    color: #c5a052;
+    text-decoration: underline;
+}
+
+/* Recovery success message */
+.recovery-success {
+    background: #e6ffed;
+    color: #176b35;
+    border-radius: 7px;
+    padding: 14px;
+    margin: 15px 0;
+    text-align: center;
+    font-size: 14px;
+    line-height: 1.6;
+}
+
+/* Keep recovery card centered */
+.login-container {
+    align-items: center;
+    justify-content: center;
+}
+
+.account-locked-message {
+    background-color: #fff1f0;
+    color: #b42318;
+    border: 1px solid #f5b7b1;
+    border-left: 4px solid #dc2626;
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 13px;
+    line-height: 1.6;
+    margin: 12px 0;
+}
+
+.lock-countdown {
+    margin-top: 10px;
+    padding-top: 10px;
+    border-top: 1px solid #f5b7b1;
+    font-size: 14px;
+}
+
+.lock-countdown strong {
+    font-size: 20px;
+    letter-spacing: 1px;
+    color: #b42318;
+    margin-left: 5px;
+}
